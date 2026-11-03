@@ -78,7 +78,9 @@ class ColonyPollinator(PollinatorBase):
                  maintenanceNectarRateTrait,
                  maintenancePollenRateTrait,
                  foragingMaintenanceRateTrait,
-                 heatingMaintenanceRateTrait
+                 heatingMaintenanceRateTrait,
+                 adultGrowthRateTrait,
+                 broodGrowthRateTrait,
                  ):
 
         ## traits
@@ -110,6 +112,11 @@ class ColonyPollinator(PollinatorBase):
         self.egestionPollenEfficiency = egestionEfficiencyPollenTrait # epsilon_P [dimensionless, 0-1] ; fraction of pollen that is egested
 
         self.heatingMaintenanceRate = heatingMaintenanceRateTrait # m_H [mgC/mgC/d] ; mass-specific heating maintenance rate
+
+        # growth
+
+        self.adultGrowthRate = adultGrowthRateTrait # g_A [mgC/mgC/d] ; mass-specific adult growth rate
+        self.broodGrowthRate = broodGrowthRateTrait # g_B [mgC/m
 
         ## state variables
         # todo: determine how to handle density for colony pollinators. Should it be cohort based? E.g. cohorts of different sizes
@@ -161,8 +168,7 @@ class ColonyPollinator(PollinatorBase):
         self.dMdt = (mortality_natural + mortality_starvation + mortality_pesticide) * self.density
 
     def birthRate(self):
-        ## todo: implement
-        print("Hello World")
+        self.dBdt = (1-self.kappa) * self.broodGrowthRate * self.reservesPollen - self.eclosion_rate
 
     def foragingMaintenanceRate(self, environment):
         self.dMFdt = (self.foragingMaintenanceRate * self.foragingAllocation * self.adultBiomassDensity *
@@ -202,7 +208,7 @@ class ColonyPollinator(PollinatorBase):
         self.dMdt = (self.dMNdt + self.dMPdt)
 
     def growthRate(self):
-        self.dGdt = 1
+        self.dGdt = self.kappa * self.adultGrowthRate * self.reservesPollen
 
     ## HARVEST
     # equation number: 13
@@ -224,11 +230,13 @@ class ColonyPollinator(PollinatorBase):
 
     # todo: maybe rename arguments - foraging and harvest
     def nectarHarvestRate(self, actualAvailableNectar):
-        self.dPndt = actualAvailableNectar - self.egestionNectarRate(actualAvailableNectar)
+        self.egestionNectarRate(actualAvailableNectar)
+        self.dPndt = actualAvailableNectar - self.dENdt
 
     # todo: maybe rename arguments - foraging and harvest
     def pollenHarvestRate(self, actualAvailablePollen, environment):
-        self.dPpdt = actualAvailablePollen - self.egestionPollenRate(actualAvailablePollen)
+        self.egestionPollenRate(actualAvailablePollen)
+        self.dPpdt = actualAvailablePollen - self.dEPdt
 
     ## todo implementation
     def spatialForagingEfficiencyNectar(self, environment):
@@ -249,14 +257,25 @@ class ColonyPollinator(PollinatorBase):
 
         # assimilation
         ## todo: make sure reserves can't go below zero
-        self.reservesNectar = self.reservesNectar + self.dPndt - self.dENdt - self.dRdt
-        self.reservesPollen = self.reservesPollen + self.dPpdt - self.dEPdt
+        self.reservesNectar = self.reservesNectar + self.dPndt - self.dMNdt
+        self.reservesPollen = self.reservesPollen + self.dPpdt - self.dMPdt
+
+        if self.reservesNectar < 0 and self.reservesPollen > 0:
+            self.reservesPollen = self.reservesPollen + self.reservesNectar
+        else:
+            if self.reservesPollen < 0 and self.reservesNectar > 0:
+                self.reservesNectar = self.reservesNectar + self.reservesPollen
+        if self.reservesPollen < 0 or self.reservesNectar < 0:
+            self.reservesPollen = 0
+            self.reservesNectar = 0
+            raise ValueError("Reserves of nectar and pollen cannot be negative. Check the model implementation and initial conditions.")
+
+        # growth allocation first
+
 
         # todo: fix reproduction
         # reproductive allocation
         self.reproduction = self.reproduction + self.dBdt - self.dMigdR
-
-        # todo: add a link to migration somehow
 
         # todo: add a link from reproduction to somatic growth (i.e. new workers)
         # somatic growth
@@ -293,6 +312,8 @@ def defaultColonyPollinator():
     maintenancePollenRateTrait = 0.1
     foragingMaintenanceRateTrait = 0.1
     heatingMaintenanceRateTrait = 0.1
+    adultGrowthRateTrait = 0.1
+    broodGrowthRateTrait = 0.1
     default_colony_poll = ColonyPollinator(name="default",
                                            foragingEffortNectar=defaultForagingEffortNectar,
                                            foragingEffortPollen=defaultForagingEffortPollen,
@@ -307,6 +328,8 @@ def defaultColonyPollinator():
                                            maintenanceNectarRateTrait=maintenanceNectarRateTrait,
                                            maintenancePollenRateTrait=maintenancePollenRateTrait,
                                            foragingMaintenanceRateTrait=foragingMaintenanceRateTrait,
-                                           heatingMaintenanceRateTrait=heatingMaintenanceRateTrait)
+                                           heatingMaintenanceRateTrait=heatingMaintenanceRateTrait,
+                                           adultGrowthRateTrait=adultGrowthRateTrait,
+                                           broodGrowthRateTrait=broodGrowthRateTrait)
 
     return(default_colony_poll)

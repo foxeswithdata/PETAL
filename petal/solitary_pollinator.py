@@ -17,7 +17,9 @@ class SolitaryPollinator(PollinatorBase):
                  egestionEfficiencyPollenTrait,
                  maintenanceNectarRateTrait,
                  maintenancePollenRateTrait,
-                 foragingMaintenanceRateTrait
+                 foragingMaintenanceRateTrait,
+                 adultGrowthRateTrait,
+                 broodGrowthRateTrait
                  ):
         ## traits
         self.name = name
@@ -47,6 +49,12 @@ class SolitaryPollinator(PollinatorBase):
         self.egestionNectarEfficiency = egestionEfficiencyNectarTrait  # epsilon_N [dimensionless, 0-1] ; fraction of nectar that is egested
         self.egestionPollenEfficiency = egestionEfficiencyPollenTrait  # epsilon_P [dimensionless, 0-1] ; fraction of pollen that is egested
 
+        # growth
+
+        self.adultGrowthRate = adultGrowthRateTrait # g_A [mgC/mgC/d] ; mass-specific adult growth rate
+        self.broodGrowthRate = broodGrowthRateTrait # g_B [mgC/m
+
+
         ## state variables
         # todo: determine how to handle density for colony pollinators. Should it be cohort based? E.g. cohorts of different sizes
         # of colonies and then density of those?
@@ -61,6 +69,8 @@ class SolitaryPollinator(PollinatorBase):
 
         # rates
         self.dGdt = 1  ## Growth rate
+        self.dGVdt = 1  ## Growth rate adult
+        self.dGBdt = 1  ## Growth rate brood
         self.dDdt = 1  ## mortality rate
         self.dBdt = 1  ## Birth/Reproduction rate
         self.dMNdt = 1  ## Maintenance rate nectar
@@ -94,26 +104,27 @@ class SolitaryPollinator(PollinatorBase):
         self.dMdt = (mortality_natural + mortality_starvation + mortality_pesticide) * self.density
 
     def birthRate(self):
-        ## todo: implement
-        print("Hello World")
+        self.dBdt = (1 - self.kappa) * self.broodGrowthRate * self.reservesPollen
 
     def foragingMaintenanceRate(self, environment):
         self.dMFdt = (self.foragingMaintenanceRate * self.foragingAllocation * self.adultBiomassDensity *
                   (self.foragingEffortNectar * self.spatialForagingEfficiencyNectar(environment) + self.foragingEffortPollen * self.spatialForagingEfficiencyPollen(environment)) *
                   self.foragingDistanceMultiplier)
 
-    def egestionRateNectar(self):
-        self.dENdt = self.dPndt * self.egestionNectarEfficiency
+    def egestionNectarRate(self, harvestedNectar):
+        self.dENdt = harvestedNectar * self.egestionNectarEfficiency
 
-    def egestionRatePollen(self):
-        self.dEPdt = self.dPpdt * self.egestionPollenEfficiency
+    def egestionPollenRate(self, harvestedPollen):
+        self.dEPdt = harvestedPollen * self.egestionPollenEfficiency
 
     def respirationRatePollen(self, environment):
         # todo - maintenance of brood?
+        # this is the respiration rate so it will be based on a Q10 function
         self.dRPdt = self.maintenancePollenRate * self.adultBiomassDensity
 
     def respirationRateNectar(self, environment):
         # todo - maintenance of brood?
+        # this is the respiration rate so it will be based on a Q10 function
         self.dRNdt = self.maintenanceNectarRate * self.adultBiomassDensity
 
     def maintenanceRatePollen(self, environment):
@@ -130,8 +141,16 @@ class SolitaryPollinator(PollinatorBase):
         self.maintenanceRatePollen(environment)
         self.dMdt = (self.dMNdt + self.dMPdt)
 
+    def growthRateAdult(self):
+        self.dGVdt = self.kappa * self.adultGrowthRate * self.reservesPollen
+
+    def growthRateBrood(self):
+        self.dGBdt = self.kappa * self.broodGrowthRate * self.reservesPollen
+
     def growthRate(self):
-        self.dGdt = 1
+        self.growthRateBrood()
+        self.growthRateAdult()
+        self.dGdt = self.dGVdt + self.dGBdt
 
     ## HARVEST
     # equation number: 13
@@ -152,10 +171,12 @@ class SolitaryPollinator(PollinatorBase):
         return (collectionRatePollen)
 
     def nectarHarvestRate(self, actualAvailableNectar):
-        self.dPndt = actualAvailableNectar - self.egestionNectarRate(actualAvailableNectar)
+        self.egestionNectarRate(actualAvailableNectar)
+        self.dPndt = actualAvailableNectar - self.dENdt
 
     def pollenHarvestRate(self, actualAvailablePollen, environment):
-        self.dPpdt = actualAvailablePollen - self.egestionPollenRate(actualAvailablePollen)
+        self.egestionPollenRate(actualAvailablePollen)
+        self.dPpdt = actualAvailablePollen - self.dEPdt
 
     ## todo implementation
     def spatialForagingEfficiencyNectar(self, environment):
@@ -209,6 +230,8 @@ def defaultSolitaryPollinator():
     maintenanceNectarRateTrait = 0.1
     maintenancePollenRateTrait = 0.1
     foragingMaintenanceRateTrait = 0.1
+    adultGrowthRateTrait = 0.1
+    broodGrowthRateTrait = 0.1
     default_solitary_poll = SolitaryPollinator(name="default",
                                            foragingEffortNectar=defaultForagingEffortNectar,
                                            foragingEffortPollen=defaultForagingEffortPollen,
@@ -222,5 +245,7 @@ def defaultSolitaryPollinator():
                                            egestionEfficiencyPollenTrait=egestionEfficiencyPollenTrait,
                                            maintenanceNectarRateTrait=maintenanceNectarRateTrait,
                                            maintenancePollenRateTrait=maintenancePollenRateTrait,
-                                           foragingMaintenanceRateTrait=foragingMaintenanceRateTrait)
+                                           foragingMaintenanceRateTrait=foragingMaintenanceRateTrait,
+                                           adultGrowthRateTrait=adultGrowthRateTrait,
+                                           broodGrowthRateTrait=broodGrowthRateTrait)
     return(default_solitary_poll)
