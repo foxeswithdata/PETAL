@@ -82,10 +82,10 @@ class PollinatorRunner:
             for index, pollinator in enumerate(self.pollinators):
                 actualHarvest = nectarHarvestPotential[index]
                 pollinator.pollenHarvestRate(actualHarvest,environment)
-                pollinator.egestionRatePollen()
 
         ## calculate rates
         for index, pollinator in enumerate(self.pollinators):
+            print(environment)
             pollinator.maintenanceRate(environment)
             pollinator.growthRate()
             pollinator.birthRate()

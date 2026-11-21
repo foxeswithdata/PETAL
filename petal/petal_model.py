@@ -32,7 +32,13 @@ class PETALModel():
 
         if 'report' not in config:
             raise KeyError(f"Missing 'report' section in config. Found: {list(config)}")
-        self.reporter = Reporter(config['report'])
+        Reporter.make_run_dir(config)
+        Reporter.copy_settings(config)
+
+
+        self.patch_rep = Reporter("patch.csv", index_cols=["patch_id"], config = self.config)
+        self.plant_rep = Reporter("plant.csv", index_cols=["patch_id", "species"], config = self.config)
+        self.poll_rep = Reporter("pollinator.csv", index_cols=["patch_id", "pollinator_id"], config = self.config)
 
         if config['general']['multipatch']:
             log.debug("Initialising Multiple Patch")

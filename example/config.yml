@@ -26,3 +26,4 @@ pollinator:
 report:
   folder_out: example_out/
   out_file: example/out_example.csv
+  flush_every: 30

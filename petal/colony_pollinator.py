@@ -102,16 +102,16 @@ class ColonyPollinator(PollinatorBase):
         self.massSpecificCollectingRatePollen = massSpecificCollectingRatePollenTrait # C_P [mgC/mgC/d] ; mass-specific pollen collection rate
 
         self.foragingDistanceMultiplier = 2 # lambda - need to return to nest
-        self.foragingMaintenanceRate = foragingMaintenanceRateTrait # m_F [mgC/mgC/d] ; mass-specific foraging maintenance rate
+        self.foragingMaintenanceRateTrait = foragingMaintenanceRateTrait # m_F [mgC/mgC/d] ; mass-specific foraging maintenance rate
 
         # Maintenance and egestion
-        self.maintenanceNectarRate = maintenanceNectarRateTrait  # m_N [mgC/mgC/d] ; mass-specific nectar maintenance rate
-        self.maintenancePollenRate = maintenancePollenRateTrait # m_P [mgC/mgC/d] ; mass-specific pollen maintenance rate
+        self.maintenanceNectarRateTrait = maintenanceNectarRateTrait  # m_N [mgC/mgC/d] ; mass-specific nectar maintenance rate
+        self.maintenancePollenRateTrait = maintenancePollenRateTrait # m_P [mgC/mgC/d] ; mass-specific pollen maintenance rate
 
         self.egestionNectarEfficiency = egestionEfficiencyNectarTrait # epsilon_N [dimensionless, 0-1] ; fraction of nectar that is egested
         self.egestionPollenEfficiency = egestionEfficiencyPollenTrait # epsilon_P [dimensionless, 0-1] ; fraction of pollen that is egested
 
-        self.heatingMaintenanceRate = heatingMaintenanceRateTrait # m_H [mgC/mgC/d] ; mass-specific heating maintenance rate
+        self.heatingMaintenanceRateTrait = heatingMaintenanceRateTrait # m_H [mgC/mgC/d] ; mass-specific heating maintenance rate
 
         # growth
 
@@ -171,12 +171,12 @@ class ColonyPollinator(PollinatorBase):
         self.dBdt = (1-self.kappa) * self.broodGrowthRate * self.reservesPollen - self.eclosion_rate
 
     def foragingMaintenanceRate(self, environment):
-        self.dMFdt = (self.foragingMaintenanceRate * self.foragingAllocation * self.adultBiomassDensity *
+        self.dMFdt = (self.foragingMaintenanceRateTrait * self.foragingAllocation * self.adultBiomassDensity *
                   (self.foragingEffortNectar * self.spatialForagingEfficiencyNectar(environment) + self.foragingEffortPollen * self.spatialForagingEfficiencyPollen(environment)) *
                   self.foragingDistanceMultiplier)
 
     def heatingMaintenanceRate(self, environment):
-        self.dMHdt = (self.heatingMaintenanceRate * max(0, self.nestTemperature - environment) * self.broodBiomassDensity)
+        self.dMHdt = (self.heatingMaintenanceRateTrait * max(0, self.nestTemperature - environment) * self.broodBiomassDensity)
 
     def egestionNectarRate(self, harvestedNectar):
         self.dENdt = harvestedNectar * self.egestionNectarEfficiency
@@ -186,25 +186,25 @@ class ColonyPollinator(PollinatorBase):
 
     def respirationRatePollen(self, environment):
         # todo - maintenance of brood?
-        self.dRPdt = self.maintenancePollenRate * self.adultBiomassDensity
+        self.dRPdt = self.maintenancePollenRateTrait * self.adultBiomassDensity
 
     def respirationRateNectar(self, environment):
         # todo - maintenance of brood?
-        self.dRNdt = self.maintenanceNectarRate * self.adultBiomassDensity
+        self.dRNdt = self.maintenanceNectarRateTrait * self.adultBiomassDensity
 
-    def maintenanceRatePollen(self, environment):
+    def maintenancePollenRate(self, environment):
         self.respirationRatePollen(environment)
         self.dMPdt = self.dRPdt
 
-    def maintenanceRateNectar(self, environment):
+    def maintenanceNectarRate(self, environment):
         self.respirationRateNectar(environment)
         self.foragingMaintenanceRate(environment)
         self.heatingMaintenanceRate(environment)
         self.dMNdt = self.dRNdt + self.dMFdt + self.dMHdt
 
     def maintenanceRate(self, environment):
-        self.maintenanceRateNectar(environment)
-        self.maintenanceRatePollen(environment)
+        self.maintenanceNectarRate(environment)
+        self.maintenancePollenRate(environment)
         self.dMdt = (self.dMNdt + self.dMPdt)
 
     def growthRate(self):
