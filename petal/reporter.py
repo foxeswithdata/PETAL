@@ -11,12 +11,12 @@ def make_run_dir(config):
     # stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")
     # run_dir = Path(base) / (run_name or stamp)
     run_dir = Path(config["report"]["folder_out"])
-    (run_dir / "settings").mkdir(parents=True, exist_ok=False)
+    (run_dir / "settings").mkdir(parents=True, exist_ok=True) # if doing timestamp change exist_ok to false
 
 def copy_settings(config):
     # filename is folder_out and then "config.yml"
 
-    yml_config_filename = config["report"]["folder_out"] / "config.yml"
+    yml_config_filename = Path(config["report"]["folder_out"]) / "settings" / "config.yml"
 
     with open(yml_config_filename, 'w') as file:
         yaml.dump(config, file, sort_keys=False, default_flow_style=False)
@@ -29,7 +29,7 @@ def copy_settings(config):
     """Copy the original settings files into <run_dir>/settings."""
     for f in files:
         if os.path.isfile(f):
-            shutil.copy2(f, config["report"]["folder_out"] / Path(f).name)
+            shutil.copy2(f, Path(config["report"]["folder_out"]) / "settings" / Path(f).name)
 
 def git_commit():
     try:
@@ -48,10 +48,10 @@ def write_metadata(config, resolved_config, seed=None, model_version="dev"):
         "seed": seed,
         "resolved_config": resolved_config,
     }
-    with open(Path(config["report"]["folder_out"]) / "metadata.yml", "w") as fh:
+    with open(Path(config["report"]["folder_out"]) / "settings" / "metadata.yml", "w") as fh:
         yaml.dump(meta, fh, sort_keys=False, default_flow_style=False)
 
-class Reporter():
+class Reporter:
 
     def __init__(self, filename, index_cols=("patch_id",), config=None):
 

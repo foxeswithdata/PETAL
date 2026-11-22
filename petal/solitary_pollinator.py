@@ -40,7 +40,7 @@ class SolitaryPollinator(PollinatorBase):
         self.massSpecificCollectingRatePollen = massSpecificCollectingRatePollenTrait  # C_P [mgC/mgC/d] ; mass-specific pollen collection rate
 
         self.foragingDistanceMultiplier = 1  # lambda - no need to return to nest
-        self.foragingMaintenanceRate = foragingMaintenanceRateTrait  # m_F [mgC/mgC/d] ; mass-specific foraging maintenance rate
+        self.foragingMaintenanceRateTrait = foragingMaintenanceRateTrait  # m_F [mgC/mgC/d] ; mass-specific foraging maintenance rate
 
         # Maintenance and egestion
         self.maintenanceNectarRate = maintenanceNectarRateTrait  # m_N [mgC/mgC/d] ; mass-specific nectar maintenance rate
@@ -79,7 +79,7 @@ class SolitaryPollinator(PollinatorBase):
         self.dRPdt = 1  ## Respiration rate pollen
         self.dMFdt = 1  ## Maintenance rate foraging
         self.dMdt = 1  ## Maintenance rate
-        self.dMigdR = 1  ## Migration rate
+        self.dMigdt = 1  ## Migration rate
 
         ## collection
         self.dPndt = 1  ## Nectar harvest rate
@@ -88,6 +88,29 @@ class SolitaryPollinator(PollinatorBase):
         ## egestion
         self.dENdt = 1  ## Egestion nectar rate ; for reporting, don't actually use this in state change
         self.dEPdt = 1  ## Egestion pollen rate ; for reporting, don't actually use this in state change
+
+
+
+    def registerReporter(self, pollinator_reporter):
+        self.reporter = pollinator_reporter
+        self.reporter.register("adultBiomassDensity", lambda: self.adultBiomassDensity, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("broodBiomassDensity", lambda: self.broodBiomassDensity, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("reservesPollen", lambda: self.reservesPollen, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("reservesNectar", lambda: self.reservesNectar, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("reproduction", lambda: self.reproduction, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dGdt", lambda: self.dGdt, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dMdt", lambda: self.dMdt, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dBdt", lambda: self.dBdt, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dMNdt", lambda: self.dMNdt, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dMPdt", lambda: self.dMPdt, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dRNdt", lambda: self.dRNdt, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dRPdt", lambda: self.dRPdt, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dMFdt", lambda: self.dMFdt, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dMigdt", lambda: self.dMigdt, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dPndt", lambda: self.dPndt, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dPpdt", lambda: self.dPpdt, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dENdt", lambda: self.dENdt, archetype = "solitary", pollinator_id=self.name)
+        self.reporter.register("dEPdt", lambda: self.dEPdt, archetype = "solitary", pollinator_id=self.name)
 
 
     def initDensity(self):
@@ -101,13 +124,13 @@ class SolitaryPollinator(PollinatorBase):
         mortality_starvation = d_starv * math.exp(-self.reservesNectar / s_n_tol)
         ## todo: ignore for now
         mortality_pesticide = 0
-        self.dMdt = (mortality_natural + mortality_starvation + mortality_pesticide) * self.density
+        self.dMdt = (mortality_natural + mortality_starvation + mortality_pesticide) * self.adultBiomassDensity
 
     def birthRate(self):
         self.dBdt = (1 - self.kappa) * self.broodGrowthRate * self.reservesPollen
 
     def foragingMaintenanceRate(self, environment):
-        self.dMFdt = (self.foragingMaintenanceRate * self.foragingAllocation * self.adultBiomassDensity *
+        self.dMFdt = (self.foragingMaintenanceRateTrait * self.foragingAllocation * self.adultBiomassDensity *
                   (self.foragingEffortNectar * self.spatialForagingEfficiencyNectar(environment) + self.foragingEffortPollen * self.spatialForagingEfficiencyPollen(environment)) *
                   self.foragingDistanceMultiplier)
 
@@ -191,24 +214,27 @@ class SolitaryPollinator(PollinatorBase):
         ## Todo: implement; future work
         return(1)
 
-    def step(self, solver):
+    def step(self, solver, time):
         # todo: implement order
         # assuming time = 1 day
 
         # assimilation
         ## todo: make sure reserves can't go below zero. Is there mortality factor associated with this?
-        self.reservesNectar = self.reservesNectar + self.dPndt - self.dRdt
-        self.reservesPollen = self.reservesPollen + self.dPndt
+        self.reservesNectar = self.reservesNectar + self.dPndt - self.dMNdt
+        self.reservesPollen = self.reservesPollen + self.dPpdt - self.dMPdt
 
         # todo: fix reproduction
         # reproductive allocation
-        self.reproduction = self.reproduction + self.dBdt - self.dMigdR
+        self.reproduction = self.reproduction + self.dBdt - self.dMigdt
 
         # todo: add a link to migration somehow
 
         # todo: add a link from reproduction to somatic growth (i.e. new workers)
         # somatic growth
-        self.density = self.density + self.dGdt - self.dMdt
+        self.adultBiomassDensity = self.adultBiomassDensity + self.dGdt - self.dMdt
+
+        self.reporter.record(time)
+
 
 
     def print(self):

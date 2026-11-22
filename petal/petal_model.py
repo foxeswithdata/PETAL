@@ -1,5 +1,6 @@
 from petal.patch_runner import PatchRunner
 from petal.reporter import Reporter
+import petal.reporter
 from petal.climate import Climate
 import logging
 
@@ -32,13 +33,14 @@ class PETALModel():
 
         if 'report' not in config:
             raise KeyError(f"Missing 'report' section in config. Found: {list(config)}")
-        Reporter.make_run_dir(config)
-        Reporter.copy_settings(config)
 
+        petal.reporter.make_run_dir(config)
+        petal.reporter.copy_settings(config)
+        petal.reporter.write_metadata(config, config)
 
-        self.patch_rep = Reporter("patch.csv", index_cols=["patch_id"], config = self.config)
-        self.plant_rep = Reporter("plant.csv", index_cols=["patch_id", "species"], config = self.config)
-        self.poll_rep = Reporter("pollinator.csv", index_cols=["patch_id", "pollinator_id"], config = self.config)
+        self.patch_rep = Reporter("patch_out.csv", index_cols=["patch_id"], config = self.config)
+        self.plant_rep = Reporter("plant_out.csv", index_cols=["plant_id"], config = self.config)
+        self.poll_rep = Reporter("pollinator_out.csv", index_cols=["archetype", "pollinator_id"], config = self.config)
 
         if config['general']['multipatch']:
             log.debug("Initialising Multiple Patch")
@@ -47,7 +49,7 @@ class PETALModel():
 
         else:
             log.debug("Initialising Single Patch")
-            self.patch = PatchRunner(config)
+            self.patch = PatchRunner(config, self.patch_rep, self.plant_rep, self.poll_rep)
             self.climate = Climate(config)
 
     def run_test(self):
@@ -60,7 +62,7 @@ class PETALModel():
             log.debug(f"Running step {self.current_time}")
 
             self.patch.calculateRates(self.climate.temperature.loc[self.current_time])
-            self.patch.step(None)
+            self.patch.step(None, self.current_time)
 
             print("\n\n")
 

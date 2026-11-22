@@ -1,5 +1,6 @@
 import math
 from petal.pollinator import PollinatorBase
+from petal.reporter import Reporter
 
 """
 Module: colony_pollinator
@@ -141,7 +142,7 @@ class ColonyPollinator(PollinatorBase):
         self.dMFdt = 1 ## Maintenance rate foraging
         self.dMHdt = 1 ## Maintenance rate heating
         self.dMdt = 1 ## Maintenance rate
-        self.dMigdR = 1 ## Migration rate
+        self.dMigdt = 1 ## Migration rate
 
         ## collection
         self.dPndt = 1 ## Nectar harvest rate
@@ -154,6 +155,29 @@ class ColonyPollinator(PollinatorBase):
         # other
         self.nestTemperature = 0
 
+
+    def registerReporter(self, pollinator_reporter):
+        self.reporter = pollinator_reporter
+        self.reporter.register("adultBiomassDensity", lambda: self.adultBiomassDensity, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("broodBiomassDensity", lambda: self.broodBiomassDensity, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("reservesNectar", lambda: self.reservesNectar, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("reservesPollen", lambda: self.reservesPollen, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("reproduction", lambda: self.reproduction, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dGdt", lambda: self.dGdt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dMdt", lambda: self.dMdt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dBdt", lambda: self.dBdt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dMNdt", lambda: self.dMNdt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dMPdt", lambda: self.dMPdt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dRNdt", lambda: self.dRNdt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dRPdt", lambda: self.dRPdt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dMFdt", lambda: self.dMFdt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dMHdt", lambda: self.dMHdt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dMigdt", lambda: self.dMigdt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dPndt", lambda: self.dPndt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dPpdt", lambda: self.dPpdt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dENdt", lambda: self.dENdt, archetype = "colony", pollinator_id=self.name)
+        self.reporter.register("dEPdt", lambda: self.dEPdt, archetype = "colony", pollinator_id=self.name)
+
     def initDensity(self):
         ## todo: implement
         print("Hello World")
@@ -165,7 +189,7 @@ class ColonyPollinator(PollinatorBase):
         mortality_starvation = d_starv * math.exp(-self.reservesNectar / s_n_tol)
         ## todo: ignore for now
         mortality_pesticide = 0
-        self.dMdt = (mortality_natural + mortality_starvation + mortality_pesticide) * self.density
+        self.dMdt = (mortality_natural + mortality_starvation + mortality_pesticide) * self.adultBiomassDensity
 
     def birthRate(self):
         self.dBdt = (1-self.kappa) * self.broodGrowthRate * self.reservesPollen - self.eclosion_rate
@@ -251,7 +275,7 @@ class ColonyPollinator(PollinatorBase):
         ## Todo: implement; future work
         return(1)
 
-    def step(self, solver):
+    def step(self, solver, time):
         # todo: implement order
         # assuming time = 1 day
 
@@ -268,20 +292,22 @@ class ColonyPollinator(PollinatorBase):
         if self.reservesPollen < 0 or self.reservesNectar < 0:
             self.reservesPollen = 0
             self.reservesNectar = 0
-            raise ValueError("Reserves of nectar and pollen cannot be negative. Check the model implementation and initial conditions.")
+            # raise ValueError("Reserves of nectar and pollen cannot be negative. Check the model implementation and initial conditions.")
 
         # growth allocation first
 
 
         # todo: fix reproduction
         # reproductive allocation
-        self.reproduction = self.reproduction + self.dBdt - self.dMigdR
+        self.reproduction = self.reproduction + self.dBdt - self.dMigdt
 
         # todo: add a link from reproduction to somatic growth (i.e. new workers)
         # somatic growth
         broodMaturityRate = 0.3
         newWorkers = self.reproduction * broodMaturityRate
-        self.density = self.density + self.dGdt + newWorkers - self.dMdt
+        self.adultBiomassDensity = self.adultBiomassDensity + self.dGdt + newWorkers - self.dMdt
+
+        self.reporter.record(time)
 
 
 

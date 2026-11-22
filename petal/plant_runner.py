@@ -8,7 +8,7 @@ from petal.simple_plant import SimplePlant
 
 class PlantRunner:
 
-    def __init__(self, config):
+    def __init__(self, config, pollinator_reporter):
         self.plants = []
 
         # Read in default traits

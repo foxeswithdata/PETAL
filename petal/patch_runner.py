@@ -7,16 +7,24 @@ from petal.plant_runner import PlantRunner
 
 class PatchRunner:
 
-    def __init__(self, config):
+    def __init__(self, config, patch_reporter, plant_reporter, pollinator_reporter):
         # initialise pollinators from config file
-        self.pollinator = PollinatorRunner(config)
-        self.plant = PlantRunner(config)
+        self.pollinator = PollinatorRunner(config, pollinator_reporter)
+        self.plant = PlantRunner(config, plant_reporter)
 
-        self.availableNectarReserves = []
-        self.availablePollenReserves = []
 
-        self.dNdt = 0
-        self.dPdt = 0
+
+        self.availableNectarReserves = 0.0
+        self.availablePollenReserves = 0.0
+
+        self.dNdt = 0.0
+        self.dPdt = 0.0
+
+        self.patch_reporter = patch_reporter
+        self.patch_reporter.register("nectar", lambda: self.availableNectarReserves, patch_id=0)
+        self.patch_reporter.register("pollen", lambda: self.availablePollenReserves, patch_id=0)
+        self.patch_reporter.register("dNdt", lambda: self.dNdt, patch_id=0)
+        self.patch_reporter.register("dPdt", lambda: self.dPdt, patch_id=0)
 
         self.pollinator.print()
         self.plant.print()
@@ -33,11 +41,14 @@ class PatchRunner:
         self.dPdt = plantPollen + pollinatorPollen
 
 
-
-    def step(self, solver):
+    def step(self, solver, time):
         self.plant.step(solver)
-        self.pollinator.step(solver)
+        self.pollinator.step(solver, time)
 
         self.availableNectarReserves += self.dNdt
         self.availablePollenReserves += self.dPdt
+
+        self.patch_reporter.record(time)
+
+
 

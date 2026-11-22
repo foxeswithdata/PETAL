@@ -8,7 +8,7 @@ from petal.solitary_pollinator import defaultSolitaryPollinator
 
 class PollinatorRunner:
 
-    def __init__(self, config):
+    def __init__(self, config, pollinator_reporter):
 
         self.pollinators = []
         self.migrationRates = []
@@ -17,8 +17,11 @@ class PollinatorRunner:
         default_colony_poll = defaultColonyPollinator()
         default_solitary_poll = defaultSolitaryPollinator()
 
+        self.pollinator_reporter = pollinator_reporter
+
         self.initColonyPollinators(config['pollinator']['colony_trait_file'], default_colony_poll)
         self.initSolitaryPollinators(config['pollinator']['solitary_trait_file'], default_solitary_poll)
+
 
     def initColonyPollinators(self, colony_pollinator_traits, default_colony_poll):
         # read file
@@ -26,6 +29,7 @@ class PollinatorRunner:
         for index, row in colony_pollinators_df.iterrows():
             pollinator = copy.deepcopy(default_colony_poll)
             pollinator.name = row['species_name'] if pd.notna(row['species_name']) else default_colony_poll.name
+            pollinator.registerReporter(self.pollinator_reporter)
             self.pollinators.append(pollinator)
 
 
@@ -35,12 +39,15 @@ class PollinatorRunner:
         for index, row in solitary_pollinators_df.iterrows():
             pollinator = copy.deepcopy(default_solitary_poll)
             pollinator.name = row['species_name'] if pd.notna(row['species_name']) else default_solitary_poll.name
+            pollinator.registerReporter(self.pollinator_reporter)
             self.pollinators.append(pollinator)
 
     def calculateRates(self, environment, availableNectar, availablePollen, migrationRates):
 
-        availableNectarTotal = sum(availableNectar)
-        availablePollenTotal = sum(availablePollen)
+        # availableNectarTotal = sum(availableNectar)
+        # availablePollenTotal = sum(availablePollen)
+        availableNectarTotal = availableNectar
+        availablePollenTotal = availablePollen
 
         ## Determine nectar+pollen collection
         nectarHarvestPotential = []
@@ -91,14 +98,14 @@ class PollinatorRunner:
             pollinator.birthRate()
             pollinator.mortalityRate()
 
-        return[min(totalNectarHarvestPotential, availableNectar),
-               min(totalPollenHarvestPotential, availablePollen)]
+        return[min(totalNectarHarvestPotential, availableNectarTotal),
+               min(totalPollenHarvestPotential, availablePollenTotal)]
 
 
-    def step(self, solver):
+    def step(self, solver, time):
         # Todo: complete
         for pollinator in self.pollinators:
-            pollinator.step(solver)
+            pollinator.step(solver, time)
 
     def print(self):
         for pollinator in self.pollinators:
