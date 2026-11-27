@@ -92,7 +92,6 @@ class PollinatorRunner:
 
         ## calculate rates
         for index, pollinator in enumerate(self.pollinators):
-            print(environment)
             pollinator.maintenanceRate(environment)
             pollinator.growthRate()
             pollinator.birthRate()

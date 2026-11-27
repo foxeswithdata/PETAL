@@ -61,7 +61,7 @@ class PETALModel():
         for self.current_time in pd.date_range(self.start_date, self.end_date, freq="D"):
             log.debug(f"Running step {self.current_time}")
 
-            self.patch.calculateRates(self.climate.temperature.loc[self.current_time])
+            self.patch.calculateRates(self.climate.at(self.current_time))
             self.patch.step(None, self.current_time)
 
             print("\n\n")

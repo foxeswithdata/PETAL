@@ -196,11 +196,11 @@ class ColonyPollinator(PollinatorBase):
 
     def foragingMaintenanceRate(self, environment):
         self.dMFdt = (self.foragingMaintenanceRateTrait * self.foragingAllocation * self.adultBiomassDensity *
-                  (self.foragingEffortNectar * self.spatialForagingEfficiencyNectar(environment) + self.foragingEffortPollen * self.spatialForagingEfficiencyPollen(environment)) *
+                  (self.foragingEffortNectar * self.spatialForagingEfficiencyNectar(environment.temperature) + self.foragingEffortPollen * self.spatialForagingEfficiencyPollen(environment)) *
                   self.foragingDistanceMultiplier)
 
     def heatingMaintenanceRate(self, environment):
-        self.dMHdt = (self.heatingMaintenanceRateTrait * max(0, self.nestTemperature - environment) * self.broodBiomassDensity)
+        self.dMHdt = (self.heatingMaintenanceRateTrait * max(0, self.nestTemperature - environment.temperature) * self.broodBiomassDensity)
 
     def egestionNectarRate(self, harvestedNectar):
         self.dENdt = harvestedNectar * self.egestionNectarEfficiency
